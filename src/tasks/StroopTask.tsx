@@ -8,8 +8,8 @@ type Name = (typeof NAMES)[number];
 const HEX: Record<Name, string> = { RED: "#f87171", GREEN: "#4ade80", BLUE: "#60a5fa", YELLOW: "#facc15" };
 const KEYS: Record<string, Name> = { r: "RED", g: "GREEN", b: "BLUE", y: "YELLOW" };
 
-export default function StroopTask({ onDone }: { onDone: (t: StroopTrial[]) => void }) {
-  const [N] = useState(() => (isQuick() ? 6 : 48));
+export default function StroopTask({ onDone, count, practice }: { onDone: (t: StroopTrial[]) => void; count?: number; practice?: boolean }) {
+  const [N] = useState(() => count ?? (isQuick() ? 6 : practice ? 5 : 48));
   const [shown, setShown] = useState<{ word: Name; ink: Name } | null>(null);
   const [idx, setIdx] = useState(0);
   const [fb, setFb] = useState<"✓" | "✗" | null>(null);
@@ -56,17 +56,17 @@ export default function StroopTask({ onDone }: { onDone: (t: StroopTrial[]) => v
 
   return (
     <div>
-      <div className="progress-bar"><div style={{ width: `${(idx / N) * 100}%` }} /></div>
+      <div className="progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={N} aria-valuenow={idx}><div style={{ width: `${(idx / N) * 100}%` }} /></div>
       <div className="stage" style={{ cursor: "default" }}>
         {shown ? <div className="word" style={{ color: HEX[shown.ink] }}>{shown.word}</div> : <span className="fixation">+</span>}
-        {fb && <div className="fb" style={{ color: fb === "✓" ? "#4ade80" : "#f87171" }}>{fb}</div>}
+        {fb && <div className="fb" aria-live="polite" style={{ color: fb === "✓" ? "#4ade80" : "#f87171" }}>{fb}</div>}
       </div>
       <div className="colorbtns">
         {NAMES.map((n) => (
           <button key={n} className="btn ghost" style={{ ["--c" as string]: HEX[n] }} onPointerDown={() => choose(n)}>{n} <small className="muted">({n[0]})</small></button>
         ))}
       </div>
-      <p className="muted center">Choose the INK colour · {idx}/{N}</p>
+      <p className="muted center">{practice ? "Practice · " : ""}Choose the INK colour · {idx}/{N}</p>
     </div>
   );
 }

@@ -6,10 +6,13 @@ import { asrsMessage } from "../lib/asrs";
 import { makeDemoRecords } from "../lib/demo";
 import { recommendations } from "../lib/insights";
 import { TASKS, TASK_ORDER } from "../lib/metrics";
+import { sleepFocusLink, sleepFocusMessage, variability } from "../lib/stats";
 import { checkinsOf, latestAsrs, parseImport, store, tasksOf, useRecords } from "../lib/store";
 import type { TaskId } from "../lib/types";
 
 const COLORS: Record<TaskId, string> = { cpt: "#7c9cff", gonogo: "#f59e0b", stroop: "#4ade80", span: "#c084fc", nback: "#f472b6" };
+// distinct dash patterns so lines stay distinguishable without relying on colour
+const DASH: Record<TaskId, string | undefined> = { cpt: undefined, gonogo: "6 3", stroop: "2 3", span: "10 4", nback: "8 3 2 3" };
 const tip = { contentStyle: { background: "#121629", border: "1px solid #333", borderRadius: 10 } };
 const fmt = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
@@ -66,7 +69,7 @@ export default function Results() {
             <h3>Latest profile</h3>
             {radar.length >= 3 ? (
               <ResponsiveContainer width="100%" height={310}>
-                <RadarChart data={radar}><PolarGrid stroke="rgba(255,255,255,.15)" /><PolarAngleAxis dataKey="domain" stroke="#9aa3c7" tick={{ fontSize: 12 }} />
+                <RadarChart data={radar}><PolarGrid stroke="rgba(128,128,128,.25)" /><PolarAngleAxis dataKey="domain" stroke="#9aa3c7" tick={{ fontSize: 12 }} />
                   <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} /><Radar dataKey="score" stroke="#7c9cff" fill="#7c9cff" fillOpacity={0.35} /><Tooltip {...tip} /></RadarChart>
               </ResponsiveContainer>
             ) : <p className="muted">Complete at least 3 different trials to see your radar. <Link to="/trials" style={{ color: "#7c9cff" }}>Go to trials →</Link></p>}
@@ -74,8 +77,8 @@ export default function Results() {
           <div className="card">
             <h3>Scores over time</h3>
             <ResponsiveContainer width="100%" height={310}>
-              <LineChart data={trend}><CartesianGrid stroke="rgba(255,255,255,.08)" /><XAxis dataKey="day" stroke="#9aa3c7" /><YAxis domain={[0, 100]} stroke="#9aa3c7" /><Tooltip {...tip} /><Legend />
-                {TASK_ORDER.map((t) => <Line key={t} type="monotone" dataKey={t} name={TASKS[t].domain} stroke={COLORS[t]} strokeWidth={2} connectNulls dot={{ r: 3 }} />)}</LineChart>
+              <LineChart data={trend}><CartesianGrid stroke="rgba(128,128,128,.25)" /><XAxis dataKey="day" stroke="#9aa3c7" /><YAxis domain={[0, 100]} stroke="#9aa3c7" /><Tooltip {...tip} /><Legend />
+                {TASK_ORDER.map((t) => <Line key={t} type="monotone" dataKey={t} name={TASKS[t].domain} stroke={COLORS[t]} strokeDasharray={DASH[t]} strokeWidth={2} connectNulls dot={{ r: 3 }} />)}</LineChart>
             </ResponsiveContainer>
           </div>
         </div>
@@ -85,7 +88,7 @@ export default function Results() {
         <div className="card" style={{ marginTop: 16 }}>
           <h3>Mood, energy & focus check-ins</h3>
           <ResponsiveContainer width="100%" height={240}>
-            <LineChart data={mood}><CartesianGrid stroke="rgba(255,255,255,.08)" /><XAxis dataKey="day" stroke="#9aa3c7" /><YAxis domain={[1, 5]} stroke="#9aa3c7" /><Tooltip {...tip} /><Legend />
+            <LineChart data={mood}><CartesianGrid stroke="rgba(128,128,128,.25)" /><XAxis dataKey="day" stroke="#9aa3c7" /><YAxis domain={[1, 5]} stroke="#9aa3c7" /><Tooltip {...tip} /><Legend />
               <Line dataKey="mood" stroke="#4ade80" strokeWidth={2} /><Line dataKey="energy" stroke="#fbbf24" strokeWidth={2} /><Line dataKey="focus" stroke="#7c9cff" strokeWidth={2} /></LineChart>
           </ResponsiveContainer>
           <ResponsiveContainer width="100%" height={160}>
@@ -97,8 +100,25 @@ export default function Results() {
       {rs.length > 0 && (
         <div className="card" style={{ marginTop: 16 }}>
           <h3>Suggestions for you</h3>
-          <ul className="clean">{recommendations(latest, asrs?.result ?? null, checkins).map((t) => <li key={t}>{t}</li>)}</ul>
+          <ul className="clean">{[...recommendations(latest, asrs?.result ?? null, checkins), ...(sleepFocusMessage(sleepFocusLink(checkins, tasks)) ? [sleepFocusMessage(sleepFocusLink(checkins, tasks)) as string] : [])].map((t) => <li key={t}>{t}</li>)}</ul>
           <p className="muted">General wellbeing ideas, not medical advice.</p>
+        </div>
+      )}
+
+      {tasks.length > 0 && (
+        <div className="card" style={{ marginTop: 16 }}>
+          <h3>How steady are your scores?</h3>
+          <p className="muted">Scores naturally move from run to run. A change smaller than your usual swing (SD) is probably noise, so look for trends, not single results.</p>
+          <table className="data">
+            <thead><tr><th>Domain</th><th>Runs</th><th>Average</th><th>Usual swing (SD)</th><th>Range</th></tr></thead>
+            <tbody>
+              {TASK_ORDER.map((t) => {
+                const v = variability(tasksOf(rs, t).map((r) => r.score));
+                if (!v) return null;
+                return <tr key={t}><td>{TASKS[t].domain}</td><td>{v.n}</td><td>{Math.round(v.mean)}</td><td>{v.n > 1 ? `±${Math.round(v.sd)}` : "needs 2+ runs"}</td><td>{v.min}–{v.max}</td></tr>;
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 
@@ -118,6 +138,7 @@ export default function Results() {
         <h3>Your data</h3>
         <p className="muted">Stored only in this browser (localStorage). Export a copy, restore one, or wipe everything.</p>
         <div className="row">
+          <Link to="/report" className="btn">Create report (PDF)</Link>
           <button className="btn ghost" disabled={!rs.length} onClick={download}>Download JSON</button>
           <button className="btn ghost" onClick={() => file.current?.click()}>Import JSON</button>
           <input ref={file} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && onImport(e.target.files[0])} />

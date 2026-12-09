@@ -27,6 +27,8 @@ export interface BaseRecord {
   id: string;
   ts: string; // ISO
   demo?: boolean;
+  /** created by the Daily 5-minute check (drives the streak) */
+  daily?: boolean;
 }
 export interface TaskRecord extends BaseRecord {
   kind: "task";

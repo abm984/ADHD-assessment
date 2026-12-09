@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { makeDemoRecords } from "../lib/demo";
 import { TASK_ORDER } from "../lib/metrics";
 import { checkinsOf, latestAsrs, store, tasksOf, useRecords } from "../lib/store";
+import { dailyStreak } from "./Daily";
 
 const steps = [
   ["1", "Screen", "18-question WHO ASRS self-report screener.", "/screening"],
@@ -14,6 +15,7 @@ const steps = [
 export default function Home() {
   const rs = useRecords();
   const done = new Set(tasksOf(rs).map((t) => t.task));
+  const st = dailyStreak(rs);
   return (
     <>
       <section className="hero">
@@ -22,6 +24,7 @@ export default function Home() {
         <p>FocusFlow combines a validated screener with interactive cognitive trials and a wellbeing toolkit, so you can see how your focus behaves and track it over time.</p>
         <div className="row" style={{ justifyContent: "center" }}>
           <Link to="/screening" className="btn">Start screening</Link>
+          <Link to="/daily" className="btn ghost">⚡ Daily 5-min check</Link>
           <Link to="/trials" className="btn ghost">Jump to the trials</Link>
           {rs.length === 0 && <button className="btn ghost" onClick={() => store.replace(makeDemoRecords())}>Load demo data</button>}
         </div>
@@ -44,6 +47,7 @@ export default function Home() {
           <span className={"tag " + (latestAsrs(rs) ? "good" : "")}>{latestAsrs(rs) ? "✓" : "○"} Screening</span>
           <span className={"tag " + (done.size === TASK_ORDER.length ? "good" : "")}>{done.size}/{TASK_ORDER.length} trials</span>
           <span className="tag">{checkinsOf(rs).length} check-ins</span>
+          <span className="tag">🔥 {st.current}-day streak</span>
           {rs.length > 0 && <Link to="/results" className="btn sm">Open results →</Link>}
         </div>
       </div>

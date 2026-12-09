@@ -48,7 +48,7 @@ export default function Screening() {
         <div className="card">
           <h3>Symptom load (% of maximum)</h3>
           <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={data}><CartesianGrid stroke="rgba(255,255,255,.08)" vertical={false} />
+            <BarChart data={data}><CartesianGrid stroke="rgba(128,128,128,.25)" vertical={false} />
               <XAxis dataKey="n" stroke="#9aa3c7" tick={{ fontSize: 12 }} /><YAxis domain={[0, 100]} stroke="#9aa3c7" />
               <Bar dataKey="v" fill="#7c9cff" radius={[8, 8, 0, 0]} isAnimationActive />
             </BarChart>

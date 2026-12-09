@@ -32,7 +32,7 @@ function Emoji({ label, value, set, faces }: { label: string; value: number; set
   );
 }
 
-function CheckIn() {
+export function CheckIn({ onSaved }: { onSaved?: () => void } = {}) {
   const [mood, setMood] = useState(3), [energy, setEnergy] = useState(3), [focus, setFocus] = useState(3);
   const [sleepH, setSleepH] = useState(7), [note, setNote] = useState(""), [saved, setSaved] = useState(false);
   const n = checkinsOf(useRecords()).length;
@@ -48,7 +48,7 @@ function CheckIn() {
         <label><b>Anything on your mind? (optional)</b><input type="text" value={note} onChange={(e) => setNote(e.target.value)} /></label>
       </div>
       <div className="row" style={{ marginTop: 16 }}>
-        <button className="btn" onClick={() => { store.add({ id: newId(), ts: nowIso(), kind: "checkin", values: { mood, energy, focus, sleep: sleepH, note } }); setSaved(true); setTimeout(() => setSaved(false), 2000); }}>Save check-in</button>
+        <button className="btn" onClick={() => { store.add({ id: newId(), ts: nowIso(), kind: "checkin", values: { mood, energy, focus, sleep: sleepH, note } }); setSaved(true); setTimeout(() => setSaved(false), 2000); onSaved?.(); }}>Save check-in</button>
         {saved && <span className="tag good">Saved ✓</span>}<span className="muted">{n} saved so far · see trends on the Results page</span>
       </div>
     </div>
@@ -143,7 +143,7 @@ function FocusTimer() {
       </div>
       <div className="ring" style={{ width: 220, height: 220, margin: "0 auto" }}>
         <svg width={220} height={220} style={{ transform: "rotate(-90deg)" }}>
-          <circle cx={110} cy={110} r={r} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth={12} />
+          <circle cx={110} cy={110} r={r} fill="none" stroke="rgba(128,128,128,.25)" strokeWidth={12} />
           <circle cx={110} cy={110} r={r} fill="none" stroke={mode === "work" ? "#7c9cff" : "#4ade80"} strokeWidth={12} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - left / total)} style={{ transition: "stroke-dashoffset 1s linear" }} />
         </svg>
         <div className="num" style={{ fontSize: "2.6rem" }}>{mm}:{ss}</div>
